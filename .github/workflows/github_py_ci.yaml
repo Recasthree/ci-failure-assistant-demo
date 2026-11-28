@@ -1,36 +1,27 @@
-# Installs dependencies, runs tests and lint
-
-name: Flask demo app
+name: CI source repair demo
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - ci-source-bug-demo-20261128
+      - agent-fix/ci-source-bug-demo-20261128
   pull_request:
-    branches: [ main ]
+    branches: [ci-source-bug-demo-20261128]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  pytest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
     - name: Set up Python 3.11
-      uses: actions/setup-python@v3
+      uses: actions/setup-python@v5
       with:
         python-version: "3.11"
-    - name: Update pip and install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install flake8 pytest black
-        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-    - name: Flake8 linting
-      run: |
-        # stops the build if errors
-        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
-        # exit-zero treats all errors as warnings
-        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
-    - name: PyTest
-      run: |
-        pytest
-    - name: Black format
-      run: |
-        black --line-length 127 myapp.py
+    - name: Install fixed test dependencies
+      run: python -m pip install pytest==7.4.2 flask==2.3.3
+    - name: Run fixed pytest suite
+      run: python -m pytest -q
